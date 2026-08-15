@@ -7,6 +7,25 @@
 	<meta name="robots" content="noindex, nofollow" />
 	<meta name="description" content="Booki Case Study — Tyler Kung" />
 	<link rel="stylesheet" href="/css/styles.css" />
+	<link rel="stylesheet" href="/css/motion.css" />
+	<script>
+		/* Stamped before first paint so content never flashes ahead of the
+		   loader. Plays on a first visit and on an explicit reload; skipped for
+		   internal navigation and back/forward, which get the view transition
+		   instead of a second logo draw. If JS is off this never runs and the
+		   page renders normally. */
+		try {
+			var tkNav = performance.getEntriesByType('navigation')[0];
+			var tkReload = tkNav
+				? tkNav.type === 'reload'
+				: !!(performance.navigation && performance.navigation.type === 1);
+			if (tkReload || !sessionStorage.getItem('tk-seen')) {
+				document.documentElement.className += ' tk-loading';
+			}
+		} catch (e) {
+			document.documentElement.className += ' tk-loading';
+		}
+	</script>
 	<title>Booki: Be The House — Tyler Kung</title>
 	<meta http-equiv='X-UA-Compatible' content='IE=edge,chrome=1' />
 	<meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
@@ -41,7 +60,7 @@
 			left: 0;
 			border-radius: 8px;
 			object-fit: cover;
-			transition: opacity 0.2s ease;
+			transition: opacity var(--mo-fast) var(--mo-ease-out);
 			z-index: 3;
 		}
 		.header-row .box-logo:hover .logo-booki {
@@ -121,7 +140,7 @@
 			justify-content: center;
 			align-items: center;
 			background-color: #212121;
-			transition: opacity 0.5s ease, visibility 0.5s ease;
+			transition: opacity var(--mo-slow) var(--mo-ease-in), visibility var(--mo-slow) var(--mo-ease-in);
 		}
 		.gate.unlocked {
 			opacity: 0;
@@ -160,7 +179,7 @@
 			letter-spacing: 2px;
 			text-align: center;
 			outline: none;
-			transition: border-color 0.3s ease, box-shadow 0.3s ease;
+			transition: border-color var(--mo-base) var(--mo-ease-out), box-shadow var(--mo-base) var(--mo-ease-out);
 		}
 		.gate-input:focus {
 			border-color: #BFEAFC;
@@ -168,7 +187,7 @@
 		}
 		.gate-input.error {
 			border-color: #FF6B6B;
-			animation: shake 0.4s ease;
+			animation: shake var(--mo-base) var(--mo-ease-in-out);
 		}
 		@keyframes shake {
 			0%, 100% { transform: translateX(0); }
@@ -411,7 +430,7 @@
 		<div class="top-header-logo">
 			<div class="box-logo">
 				<a href="/">
-					<img src="/booki/assets/booki-app-icon.png" alt="Booki" style="position: absolute; width: 100%; height: 100%; top: 0; left: 0; border-radius: 8px; object-fit: cover; z-index: 3; transition: opacity 0.2s ease;" onmouseover="this.style.opacity='0'" onmouseout="this.style.opacity='1'" />
+					<img src="/booki/assets/booki-app-icon.png" alt="Booki" style="position: absolute; width: 100%; height: 100%; top: 0; left: 0; border-radius: 8px; object-fit: cover; z-index: 3; transition: opacity var(--mo-fast) var(--mo-ease-out);" onmouseover="this.style.opacity='0'" onmouseout="this.style.opacity='1'" />
 					<svg width="102" height="102" viewBox="0 0 102 102" fill="none" xmlns="http://www.w3.org/2000/svg" class="logo">
 					<path fill-rule="evenodd" clip-rule="evenodd" d="M44.5123 70.7059C48.2247 69.541 52.0809 68.172 56.0001 66.6093C57.968 65.8247 59.8909 65.0156 61.7603 64.1882C62.6308 63.8028 63.4898 63.413 64.3363 63.0202C70.0572 60.3661 75.2099 57.5574 79.532 54.7792C81.0851 53.7808 82.5306 52.7862 83.8571 51.8044C87.2133 49.3205 89.8999 46.8483 91.6096 44.5234C93.2456 42.2988 94.3755 39.6592 93.383 37.17C92.3905 34.6808 89.7543 33.5428 87.0366 33.0541C84.1962 32.5434 80.5457 32.5979 76.4011 33.1047C72.0912 33.6317 67.1212 34.6641 61.7603 36.1634V29.728H44.5123V42.1303C43.3866 42.5915 42.2767 43.0603 41.1842 43.5357V41.712H37.3202V31.352H26.6802L20.4082 41.712H18.6162V48.824H20.1842V54.8773C19.4756 55.3651 18.7945 55.8509 18.1422 56.3337C14.786 58.8176 12.0994 61.2898 10.3897 63.6147C8.75371 65.8393 7.62377 68.4789 8.61627 70.9681C9.60878 73.4574 12.2449 74.5954 14.9627 75.084C17.8031 75.5947 21.4536 75.5402 25.5982 75.0334C31.0332 74.3688 37.5177 72.9006 44.5123 70.7059ZM76.3004 52.0904C78.1944 50.9092 79.9273 49.7365 81.4775 48.5892C84.6842 46.216 87.0146 44.02 88.3872 42.1536C89.8335 40.1869 89.8511 39.112 89.6675 38.6514C89.4838 38.1909 88.7315 37.423 86.3287 36.991C84.0486 36.581 80.8465 36.591 76.8866 37.0752C72.5179 37.6093 67.3679 38.7025 61.7603 40.3218V47.816L67.5843 41.712H83.0963L74.5283 50.616L76.3004 52.0904ZM44.5123 46.4618V66.508C43.6748 66.7786 42.8451 67.0386 42.0242 67.2877V63.888H37.3202V49.7048C37.9321 49.4097 38.552 49.116 39.1794 48.824H41.1842V47.9083C42.2735 47.4201 43.3834 46.9374 44.5123 46.4618ZM20.1842 59.8005V65.736L26.4323 70.888C25.985 70.9518 25.545 71.0101 25.1127 71.063C21.1528 71.5472 17.9507 71.5571 15.6705 71.1472C13.2678 70.7151 12.5155 69.9473 12.3318 69.4867C12.1482 69.0261 12.1658 67.9513 13.6121 65.9845C14.936 64.1842 17.1512 62.0773 20.1842 59.8005Z" fill="#BFEAFC"/>
 					<path d="M64.3363 71V69.9787C64.7317 69.5591 65.1223 69.1339 65.5108 68.7111C67.3547 66.7037 69.1516 64.7477 71.2025 63.6833C73.7514 62.3604 77.8996 60.2074 81.5283 58.0639V71H64.3363Z" fill="#BFEAFC"/>
@@ -726,8 +745,8 @@
 			<h3>Interactive Prototype</h3>
 			<p>Tap through the app below</p>
 			<div style="display: flex; justify-content: center; gap: 0; margin-bottom: 24px;">
-				<button id="proto-member-btn" onclick="switchProto('member')" style="padding: 8px 24px; font-family: 'Tomorrow', sans-serif; font-size: 0.7em; font-weight: 500; border: 2px solid #BFEAFC; background: #BFEAFC; color: #212121; border-radius: 8px 0 0 8px; cursor: pointer; transition: all 0.2s ease;">Member</button>
-				<button id="proto-org-btn" onclick="switchProto('organizer')" style="padding: 8px 24px; font-family: 'Tomorrow', sans-serif; font-size: 0.7em; font-weight: 500; border: 2px solid #BFEAFC; background: transparent; color: #BFEAFC; border-radius: 0 8px 8px 0; cursor: pointer; transition: all 0.2s ease;">Organizer</button>
+				<button id="proto-member-btn" onclick="switchProto('member')" style="padding: 8px 24px; font-family: 'Tomorrow', sans-serif; font-size: 0.7em; font-weight: 500; border: 2px solid #BFEAFC; background: #BFEAFC; color: #212121; border-radius: 8px 0 0 8px; cursor: pointer; transition: all var(--mo-fast) var(--mo-ease-out);">Member</button>
+				<button id="proto-org-btn" onclick="switchProto('organizer')" style="padding: 8px 24px; font-family: 'Tomorrow', sans-serif; font-size: 0.7em; font-weight: 500; border: 2px solid #BFEAFC; background: transparent; color: #BFEAFC; border-radius: 0 8px 8px 0; cursor: pointer; transition: all var(--mo-fast) var(--mo-ease-out);">Organizer</button>
 			</div>
 			<iframe id="proto-member" src="/booki/prototype.html" class="prototype-frame" loading="lazy" allowfullscreen></iframe>
 			<iframe id="proto-org" src="/booki/prototype-organizer.html" class="prototype-frame" loading="lazy" allowfullscreen style="display: none;"></iframe>
@@ -821,11 +840,11 @@
 	<div class="box section-box" style="padding-top: 64px; font-family: 'Tomorrow', Helvetica, Arial, sans-serif;">
 		<div class="tag">more work</div>
 		<div style="display: flex; gap: 24px; margin-top: 16px; flex-wrap: wrap;">
-			<a href="/chopped/" style="flex: 1; min-width: 200px; text-decoration: none; color: inherit; padding: 20px; border-radius: 8px; outline: 1px solid rgba(191, 234, 252, 0.2); transition: outline-color 0.2s ease;">
+			<a href="/chopped/" style="flex: 1; min-width: 200px; text-decoration: none; color: inherit; padding: 20px; border-radius: 8px; outline: 1px solid rgba(191, 234, 252, 0.2); transition: outline-color var(--mo-fast) var(--mo-ease-out);">
 				<span style="font-size: 0.7em; color: #E9DAA1; display: block; margin-bottom: 4px;">Sleeper</span>
 				<span style="font-size: 0.85em; font-weight: 500;">Chopped Leagues &rarr;</span>
 			</a>
-			<a href="/metadraft/" style="flex: 1; min-width: 200px; text-decoration: none; color: inherit; padding: 20px; border-radius: 8px; outline: 1px solid rgba(191, 234, 252, 0.2); transition: outline-color 0.2s ease;">
+			<a href="/metadraft/" style="flex: 1; min-width: 200px; text-decoration: none; color: inherit; padding: 20px; border-radius: 8px; outline: 1px solid rgba(191, 234, 252, 0.2); transition: outline-color var(--mo-fast) var(--mo-ease-out);">
 				<span style="font-size: 0.7em; color: #E9DAA1; display: block; margin-bottom: 4px;">Side Project</span>
 				<span style="font-size: 0.85em; font-weight: 500;">MetaDraft &rarr;</span>
 			</a>
@@ -847,6 +866,8 @@
 	</div>
 </div>
 
+
+<script src="/js/motion.js"></script>
 
 </body>
 </html>

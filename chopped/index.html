@@ -7,6 +7,25 @@
 	<meta name="robots" content="noindex, nofollow" />
 	<meta name="description" content="Chopped Leagues Case Study — Tyler Kung" />
 	<link rel="stylesheet" href="/css/styles.css" />
+	<link rel="stylesheet" href="/css/motion.css" />
+	<script>
+		/* Stamped before first paint so content never flashes ahead of the
+		   loader. Plays on a first visit and on an explicit reload; skipped for
+		   internal navigation and back/forward, which get the view transition
+		   instead of a second logo draw. If JS is off this never runs and the
+		   page renders normally. */
+		try {
+			var tkNav = performance.getEntriesByType('navigation')[0];
+			var tkReload = tkNav
+				? tkNav.type === 'reload'
+				: !!(performance.navigation && performance.navigation.type === 1);
+			if (tkReload || !sessionStorage.getItem('tk-seen')) {
+				document.documentElement.className += ' tk-loading';
+			}
+		} catch (e) {
+			document.documentElement.className += ' tk-loading';
+		}
+	</script>
 	<title>Chopped Leagues — Tyler Kung</title>
 	<meta http-equiv='X-UA-Compatible' content='IE=edge,chrome=1' />
 	<meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
@@ -25,7 +44,7 @@
 			left: 0;
 			border-radius: 8px;
 			object-fit: cover;
-			transition: opacity 0.2s ease;
+			transition: opacity var(--mo-fast) var(--mo-ease-out);
 			z-index: 2;
 		}
 		.header-row .box-logo .logo {
@@ -109,7 +128,7 @@
 			justify-content: center;
 			align-items: center;
 			background-color: #212121;
-			transition: opacity 0.5s ease, visibility 0.5s ease;
+			transition: opacity var(--mo-slow) var(--mo-ease-in), visibility var(--mo-slow) var(--mo-ease-in);
 		}
 		.gate.unlocked {
 			opacity: 0;
@@ -148,7 +167,7 @@
 			letter-spacing: 2px;
 			text-align: center;
 			outline: none;
-			transition: border-color 0.3s ease, box-shadow 0.3s ease;
+			transition: border-color var(--mo-base) var(--mo-ease-out), box-shadow var(--mo-base) var(--mo-ease-out);
 		}
 		.gate-input:focus {
 			border-color: #BFEAFC;
@@ -156,7 +175,7 @@
 		}
 		.gate-input.error {
 			border-color: #FF6B6B;
-			animation: shake 0.4s ease;
+			animation: shake var(--mo-base) var(--mo-ease-in-out);
 		}
 		@keyframes shake {
 			0%, 100% { transform: translateX(0); }
@@ -476,6 +495,8 @@
 		mount.innerHTML = html;
 		gate.classList.add('unlocked');
 		setTimeout(function() { gate.remove(); }, 600);
+		// Content mounted after boot — hand the new nodes to the reveal system.
+		if (window.TKMotion) window.TKMotion.scan();
 	}
 
 	function reject() {
@@ -503,6 +524,8 @@
 	});
 })();
 </script>
+
+<script src="/js/motion.js"></script>
 
 </body>
 </html>

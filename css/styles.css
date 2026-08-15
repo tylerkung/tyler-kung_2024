@@ -3,10 +3,10 @@
   navigation: auto;
 }
 ::view-transition-old(root) {
-  animation: vt-fade-out 0.5s ease forwards;
+  animation: vt-fade-out var(--mo-slow, 500ms) var(--mo-ease-in, ease) forwards;
 }
 ::view-transition-new(root) {
-  animation: vt-fade-in 0.5s ease forwards;
+  animation: vt-fade-in var(--mo-slow, 500ms) var(--mo-ease-out, ease) forwards;
 }
 @keyframes vt-fade-out {
   from { opacity: 1; }
@@ -21,7 +21,14 @@
 }
 ::view-transition-old(site-header),
 ::view-transition-new(site-header) {
-  animation-duration: 0.6s;
+  animation-duration: var(--mo-stately, 800ms);
+}
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation-duration: 1ms !important;
+  }
 }
 
 .container {
@@ -780,7 +787,7 @@ img {
 
 /* ===== BOX GLOW ON HOVER ===== */
 .box {
-  transition: box-shadow 0.4s ease, outline-color 0.4s ease;
+  transition: box-shadow var(--mo-base) var(--mo-ease-out), outline-color var(--mo-base) var(--mo-ease-out);
 }
 .box:hover {
   box-shadow: 0 0 30px rgba(191, 234, 252, 0.06), 0 0 60px rgba(191, 234, 252, 0.03);
@@ -791,22 +798,26 @@ img {
   box-shadow: 0 0 16px rgba(233, 218, 161, 0.2);
 }
 
-/* ===== SLEEPER HERO FLOAT ===== */
+/* ===== SLEEPER HERO FLOAT =====
+   Uses the standalone `translate` property, not `transform`. The GSAP
+   ScrollMagic parallax in js/scripts.js writes to `transform`; a CSS
+   animation on the same property outranks inline styles and would silently
+   kill that tween. Keeping them on separate properties lets both compose. */
 .sleeper-hero {
-  animation: float 6s ease-in-out infinite;
+  animation: float 6s var(--mo-ease-in-out) infinite;
 }
 @keyframes float {
   0%, 100% {
-    transform: translateY(0px);
+    translate: 0 0;
   }
   50% {
-    transform: translateY(-8px);
+    translate: 0 -8px;
   }
 }
 
 /* ===== CONTACT HOVER EFFECTS ===== */
 .contact-section .icons a {
-  transition: opacity 0.2s ease, transform 0.2s ease;
+  transition: opacity var(--mo-fast) var(--mo-ease-out), transform var(--mo-fast) var(--mo-ease-out);
 }
 .contact-section .icons a:hover {
   transform: translateY(-2px);
