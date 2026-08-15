@@ -33,13 +33,15 @@
 	}
 
 	var T = {
-		fast:      ms('--mo-fast', 200),
-		base:      ms('--mo-base', 320),
-		slow:      ms('--mo-slow', 500),
-		stagger:   ms('--mo-stagger', 60),
-		draw:      ms('--mo-loader-draw', 900),
-		minHold:   ms('--mo-loader-min', 1100),
-		maxHold:   ms('--mo-loader-max', 4000)
+		fast:       ms('--mo-fast', 200),
+		base:       ms('--mo-base', 320),
+		slow:       ms('--mo-slow', 500),
+		stagger:    ms('--mo-stagger', 60),
+		draw:       ms('--mo-loader-draw', 900),
+		minHold:    ms('--mo-loader-min', 1100),
+		maxHold:    ms('--mo-loader-max', 4000),
+		hdrBloom:   ms('--mo-hdr-bloom', 1600),
+		hdrDelay:   ms('--mo-hdr-bloom-delay', 240)
 	};
 
 	var reduced = window.matchMedia &&
@@ -175,7 +177,23 @@
 			if (loader && loader.parentNode) loader.parentNode.removeChild(loader);
 			loader = null;
 			mark = null;
+			// Whole sequence is done — anything that should only appear in the
+			// resting state (the HDR header logo) keys off this.
+			settleIn();
 		}, T.slow + T.fast);
+	}
+
+
+	/* Marks the page as settled and runs the one-shot HDR logo bloom.
+	   `tk-blooming` carries the long luminance ramp and is dropped once it has
+	   played, so subsequent hover in/out uses the fast resting timing. */
+	function settleIn() {
+		if (docEl.classList.contains('tk-settled')) return;
+		docEl.classList.add('tk-blooming');
+		docEl.classList.add('tk-settled');
+		setTimeout(function () {
+			docEl.classList.remove('tk-blooming');
+		}, T.hdrDelay + T.hdrBloom + 50);
 	}
 
 
@@ -318,6 +336,8 @@
 			// Second page of a session, or a page that opts out. The content is
 			// already painted, so on-screen elements reveal instantly and only
 			// what is below the fold gets a scroll entrance.
+			docEl.classList.add('tk-loaded');
+			settleIn();
 			initReveal(false);
 		}
 	}

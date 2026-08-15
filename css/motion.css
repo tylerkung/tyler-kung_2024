@@ -2,9 +2,9 @@
    MOTION SYSTEM — tyler-kung.com
    --------------------------------------------------------------------------
    Single source of truth for loading, reveal, and transition behavior.
-   Authored as plain CSS (not LESS) on purpose: css/styles.css has drifted
-   from the LESS sources and cannot currently be recompiled, so this file
-   stays independent of that build path.
+   Plain CSS. The old LESS sources had drifted from the compiled styles.css and
+   could not be recompiled, so they were deleted — styles.css and this file are
+   now hand-authored and are the only stylesheets.
 
    Load order: styles.css  ->  motion.css
    Docs: /MOTION.md
@@ -54,6 +54,33 @@
 	   The mark enters oversized and settles to `scale` while it draws. */
 	--mo-loader-scale:     2.2;
 	--mo-loader-scale-in:  6;
+
+	/* HDR logo bloom — the one-shot SVG -> HDR handoff. Long on purpose: this
+	   is a luminance ramp, not a swap, and it only ever plays once. */
+	--mo-hdr-bloom:       1600ms;
+	--mo-hdr-bloom-delay:  240ms;
+	/* Fallback curve for engines without linear(). */
+	--mo-hdr-ease: cubic-bezier(0.45, 0, 0.75, 0.7);
+}
+
+/* A squared opacity ramp. HDR peak luminance runs several times SDR white, so
+   a linear ramp reads as "dark, then suddenly lit" — most of the perceived
+   brightness change lands in the first third. Weighting the curve toward the
+   back spreads the glow evenly across the whole duration. */
+@supports (transition-timing-function: linear(0, 1)) {
+	:root {
+		--mo-hdr-ease: linear(
+			0,
+			0.0156 12.5%,
+			0.0625 25%,
+			0.1406 37.5%,
+			0.25 50%,
+			0.3906 62.5%,
+			0.5625 75%,
+			0.7656 87.5%,
+			1
+		);
+	}
 }
 
 /* At 6x the mark box is 384px and its artwork ~319px. That clears a 390px
@@ -208,6 +235,83 @@ html.tk-loading .top-header-logo .box-logo {
 
 
 /* --------------------------------------------------------------------------
+   2b. HEADER LOGO — HDR IDLE STATE
+   The mark that draws and flies in is the SVG. Once the whole sequence has
+   settled, the HDR artwork crossfades over it and becomes the resting state.
+   Hover fades it back out to the SVG, which is what carries the highlight
+   colour — so the hover affordance still reads.
+
+   assets/img/tk-hdr-glow.png is Rec.2100 PQ HDR — cICP primaries=9,
+   transfer=16 (BT.2020 / PQ ST2084), plus a matching ICC profile. The cICP
+   chunk is the only thing telling browsers to render it as HDR.
+
+   It is committed byte-for-byte from the source. DO NOT run it through any
+   optimiser, resizer, or export step: those strip unrecognised chunks by
+   default, and losing cICP silently demotes it to SDR. Note this is the
+   format that works — a PQ-tagged JPEG does NOT, because browser HDR for
+   JPEG is gain-map driven rather than ICC driven.
+   -------------------------------------------------------------------------- */
+
+.top-header-logo .box-logo .logo-hdr {
+	position: absolute;
+	top: 0;
+	left: 0;
+	width: 100%;
+	height: 100%;
+	border-radius: 8px;
+	object-fit: cover;
+	z-index: 2;
+	opacity: 0;
+	pointer-events: none;
+	/* Resting timing — this is what hover in/out uses. */
+	transition: opacity var(--mo-fast) var(--mo-ease-out);
+}
+
+.top-header-logo .box-logo .logo {
+	z-index: 1;
+}
+
+/* Logo hover tilt. Replaces a jQuery + GSAP handler that existed only to
+   rotate this one element — dropping both CDN libraries.
+
+   The rotation is written into the `transform` shorthand alongside the
+   existing centring translate, NOT as the standalone `rotate` property:
+   individual transform properties apply before `transform`, so `rotate` would
+   have spun the -50%/-50% offset with it and thrown the mark off centre.
+
+   Scoped to tiles carrying the HDR artwork because the old handler lived in
+   js/scripts.js, which only the homepage loaded — the case study logos never
+   tilted and should not start now. */
+.top-header-logo .box-logo:has(.logo-hdr) .logo {
+	transition: transform var(--mo-fast) var(--mo-ease-spring);
+}
+
+.top-header-logo .box-logo:has(.logo-hdr):hover .logo {
+	transform: translateX(-50%) translateY(-50%) rotate(5deg);
+}
+
+/* One-shot: only the first arrival gets the long luminance ramp. JS drops
+   this class once the bloom is done, so hover stays snappy afterwards. */
+html.tk-blooming .top-header-logo .box-logo .logo-hdr {
+	transition: opacity var(--mo-hdr-bloom) var(--mo-hdr-ease)
+	            var(--mo-hdr-bloom-delay);
+}
+
+/* tk-settled lands once the loader is fully done (or immediately, on a page
+   that never ran one), so the artwork never appears mid-flight. */
+html.tk-settled .top-header-logo .box-logo .logo-hdr {
+	opacity: 1;
+}
+
+html.tk-settled .top-header-logo .box-logo:hover .logo-hdr {
+	opacity: 0;
+}
+
+/* The tile keeps its cyan outline — the artwork no longer carries a border of
+   its own, so there is nothing to collide with. */
+
+
+/* --------------------------------------------------------------------------
    3. REVEAL
    Scroll-driven entrances. Targets are registered by selector in
    js/motion.js — pages do not hand-tag elements.
@@ -309,6 +413,8 @@ button:focus-visible {
 		--mo-loader-min: 200ms;
 		/* No entry scale — the mark simply sits at its resting size. */
 		--mo-loader-scale-in: var(--mo-loader-scale);
+		--mo-hdr-bloom: 1ms;
+		--mo-hdr-bloom-delay: 0ms;
 	}
 
 	.tk-loader.is-drawing .tk-loader__svg path {

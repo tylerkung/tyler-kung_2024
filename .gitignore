@@ -3,3 +3,6 @@
 
 # Plaintext source for the encrypted Chopped case study — never commit
 chopped/_content.html
+
+# Vendored dependencies — not needed to serve this static site
+node_modules/

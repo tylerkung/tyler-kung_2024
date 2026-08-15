@@ -77,6 +77,9 @@ easing in page CSS** — use a token, or add one here.
 | `--mo-loader-max` | 4000ms | Hard failsafe — dismisses no matter what |
 | `--mo-loader-scale` | 2.2 | Resting size of the mark, as a multiple of the 64px header tile |
 | `--mo-loader-scale-in` | 6 | Entry size — the mark scales down from here to `--mo-loader-scale` as it draws |
+| `--mo-hdr-bloom` | 1600ms | The one-shot SVG → HDR logo handoff |
+| `--mo-hdr-bloom-delay` | 240ms | Beat between the loader settling and the bloom starting |
+| `--mo-hdr-ease` | `linear(…)` | Squared opacity ramp — see below |
 
 **Usage:**
 
@@ -165,6 +168,73 @@ The page needs a `.wrapper`, `.gate`, or `#content-mount` as a direct child of
 
 ---
 
+## The HDR header logo
+
+`assets/img/tk-hdr-glow.png` is a **Rec.2100 PQ HDR** image — `cICP` chunk with
+primaries 9 / transfer 16 (BT.2020 / PQ ST2084), plus a matching ICC profile. It
+is the resting state of the header logo on the homepage.
+
+**Keep it as a PNG with `cICP`.** That chunk is the whole HDR signal. Format
+matters more than it looks:
+
+| Carrier | HDR signal | Renders as HDR |
+| --- | --- | --- |
+| PNG with `cICP` | primaries 9 / transfer 16 | **Yes — what this file is** |
+| JPEG with gain map | Adobe / ISO 21496 | Yes |
+| JPEG with PQ ICC only | ICC profile | No — tone-mapped to SDR |
+| AVIF | native | Yes |
+
+A PQ-tagged JPEG looks like it should work and does not: browser HDR for JPEG is
+driven by gain maps, not by the ICC profile. If this asset is ever re-exported,
+check for `cICP` before assuming the glow survived.
+
+**Never re-encode it.** No optimiser, no resizer, no export step, no `sips` —
+every image tool strips unrecognised chunks by default. It is committed
+byte-for-byte from the source; verify with `shasum -a 256` after any tooling
+touches the repo, and confirm `cICP` is still in the chunk list.
+
+This version has no alpha (colour type 2, RGB), so the artwork is opaque to the
+tile edges. That is what removed the double border — it carries no border of its
+own, so the tile's cyan outline is the only frame.
+
+**The handoff.** The mark that draws and flies in during load is the SVG. Once
+the sequence fully settles, the HDR artwork blooms in over it. Hover fades the
+artwork back out to the SVG, which is what carries the highlight colour — so the
+hover affordance still reads.
+
+**Why the curve is shaped.** HDR peak luminance runs several times SDR white, so
+a linear opacity ramp reads as "dark, then suddenly lit": most of the perceived
+brightness change lands in the first third and then plateaus. `--mo-hdr-ease` is
+a squared ramp (`linear(0, 0.0625 25%, 0.25 50%, 0.5625 75%, 1)`, expressed at
+finer resolution in the file), which weights the curve toward the back and
+spreads the glow evenly across the full duration. A `cubic-bezier` fallback is
+declared first for engines without `linear()`.
+
+Measured ramp, from the moment `tk-settled` lands:
+
+```
+   0ms  0.000   <- --mo-hdr-bloom-delay
+ 500ms  0.020
+ 970ms  0.196
+1445ms  0.535
+1810ms  0.923
+1940ms  1.000
+```
+
+**Class lifecycle.** `tk-blooming` carries the long transition and is one-shot —
+`settleIn()` in `js/motion.js` adds it alongside `tk-settled`, then drops it once
+the bloom has played. Afterwards the image falls back to `--mo-fast`, so hover
+in/out stays snappy instead of taking 1.6s.
+
+**Untested:** actual HDR appearance. Headless Chrome has no HDR output and no
+display profile, so its tone-map is not representative — it renders the neutral
+artwork with a blue cast. Judge this one on a real HDR display.
+
+If the SDR fallback ever looks wrong on non-HDR screens, gate the image behind
+`@media (dynamic-range: high)` so those displays keep the SVG.
+
+---
+
 ## Scroll reveal
 
 Sections fade and rise as they enter the viewport. Pages **do not hand-tag
@@ -207,12 +277,25 @@ already painted, so hiding it to fade it back in would read as a flash.
 
 ## Gotchas worth knowing
 
-**CSS animations outrank inline styles.** A CSS `@keyframes` animation on
-`transform` silently beats anything GSAP writes to `transform` inline. The
-`.sleeper-hero` float uses the standalone `translate` property specifically so
-it composes with the ScrollMagic parallax in `js/scripts.js` instead of killing
-it. If you add a looping animation to an element GSAP also touches, keep them on
-separate properties.
+**CSS animations outrank inline styles — and that can hide dead code.** A CSS
+`@keyframes` animation on `transform` silently beats anything a script writes to
+`transform` inline. `js/scripts.js` used to run a ScrollMagic parallax on
+`.sleeper-hero`, and it had *never rendered*: the float keyframe animated
+`transform` and discarded every write. Moving the float onto the standalone
+`translate` property let both compose — which revived a years-dead tween and
+pushed every hero up to 30px out of place.
+
+Two lessons. First, if you put a looping animation on an element a script also
+animates, keep them on separate properties (`translate` vs `transform`) or they
+will fight, and the loser fails silently. Second, when an override like that is
+removed, check what it was masking — the parallax was also written as a single
+tween over *all* `.sleeper-hero` elements driven by only the first section's
+scroll, so the later two were parked at the tween's end value forever. It was
+deleted rather than fixed, because the site had never actually displayed it.
+
+The heroes now rest at `transform: none`; the CSS float is their only motion.
+`js/scripts.js` is gone entirely, along with the ScrollMagic, jQuery and GSAP
+CDN tags — the logo hover tilt it existed for is now a CSS transition.
 
 **`will-change` is not free.** Reveal targets drop the hint once they arrive
 (`.is-settled`), so a long page does not accumulate promoted compositor layers.
@@ -222,12 +305,14 @@ Anything you add that sets `will-change` should clear it the same way.
 `pointer-events: auto` while up for exactly this reason — the content beneath is
 only `opacity: 0` and would otherwise still be clickable.
 
-**`css/styles.css` is the source of truth, not the LESS.** `css/styles.css` has
-drifted from `css/*.less` — it contains hand-written blocks (view transitions,
-box glow, the sleeper float) that do not exist in the LESS sources, and the
-marquee rules differ outright. Recompiling `styles.less` would silently delete
-that work. `css/motion.css` is deliberately plain CSS and independent of that
-build path. Fix the drift before ever running `lessc` again.
+**There is no build step. Edit the CSS directly.** `css/styles.css` and
+`css/motion.css` are hand-authored and are the only stylesheets. The project
+used to carry LESS sources, but `styles.css` had drifted from them — it grew
+hand-written blocks (view transitions, box glow, the sleeper float) that existed
+nowhere in the LESS, and the marquee rules differed outright, so recompiling
+would have silently destroyed real work. The `.less` files were deleted rather
+than reconciled. Do not reintroduce a LESS build without first porting the
+current `styles.css` into it wholesale.
 
 ---
 
