@@ -650,15 +650,22 @@ img {
   }
 }
 /* Balance the vertical padding on boxes whose only content is the intro row
-   (Booki, MetaDraft). The last row's 24px margin plus the box's own 24px
-   padding gave a 48px bottom against a 40px top, sitting the hero above the
-   box's centre line. The Sleeper box is unaffected — its last row is the
-   thumbnail carousel, not the intro row. */
+   (Splash Sports, Booki, MetaDraft). The last row's 24px margin plus the box's
+   own 24px padding gave a 48px bottom against a 40px top, sitting the hero
+   above the box's centre line. The Sleeper box is unaffected — its last row is
+   the thumbnail carousel, not the intro row. */
 .work-section .box:has(> .row.flex-center:last-child) {
   padding-bottom: 40px;
 }
 .work-section .box > .row.flex-center:last-child {
   margin-bottom: 0;
+}
+/* Splash Sports has no hero yet. Center a single copy column so the card
+   stays even, at the same measure as the other work blurbs, without an
+   empty image slot. */
+.work-section .work-intro {
+  margin-left: auto;
+  margin-right: auto;
 }
 @media (max-width: 991px) {
   .work-section .box:has(> .row.flex-center:last-child) {
