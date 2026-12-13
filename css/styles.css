@@ -660,12 +660,14 @@ img {
 .work-section .box > .row.flex-center:last-child {
   margin-bottom: 0;
 }
-/* Splash Sports has no hero yet. Center a single copy column so the card
-   stays even, at the same measure as the other work blurbs, without an
-   empty image slot. */
+/* Splash Sports has no hero yet. Keep a single copy column at the same
+   measure as the other work blurbs, and pin it to the left of the card
+   the way Sleeper, Booki, and MetaDraft sit — heading, role line, and
+   blurb all left-aligned, with no empty image slot. */
 .work-section .work-intro {
-  margin-left: auto;
+  margin-left: 0;
   margin-right: auto;
+  text-align: left;
 }
 @media (max-width: 991px) {
   .work-section .box:has(> .row.flex-center:last-child) {
